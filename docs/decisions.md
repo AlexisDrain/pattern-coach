@@ -49,6 +49,6 @@ What was tried, what was learned and what changed. Checkpoint IDs can be opened 
   not planned: dynamic programming "often has gap in" recursion. But it named the results of attempts
   in different ways ("solved alone", "solved", "attempted"), so those links can't be counted on.
 - **Changed:** topics and lines come only from Cognee's graph. Levels come from the stored attempts.
-  Without Cognee there is no map.
+  Without Cognee there is no map. Checkpoint `01M9Y0HRTND4YJ9S579H89B315`.
 - **Left out:** the prototype's code editor and scripted hints. That coaching was typed in, not
   recalled from memory.
