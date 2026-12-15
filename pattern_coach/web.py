@@ -19,6 +19,7 @@ from starlette.responses import FileResponse, JSONResponse
 from starlette.routing import Route
 
 from pattern_coach import RESULTS
+from pattern_coach.leetcode import link
 
 HOST = "127.0.0.1"
 PAGE = Path(__file__).resolve().parent / "page"
@@ -92,6 +93,13 @@ def clean_attempt(data: dict) -> dict:
     return attempt
 
 
+def with_link(passage) -> dict:
+    """The LeetCode number and link, for passages that are about a problem."""
+    if passage.kind == "attempt_history":
+        return link(passage.title)
+    return {"label": passage.title, "url": None}
+
+
 def create_app(memory) -> Starlette:
     """memory is the memory module, or a stand-in with the same functions in the tests."""
     busy = asyncio.Lock()
@@ -124,7 +132,11 @@ def create_app(memory) -> Starlette:
         return {
             "answer": answer.text,
             "passages": [
-                {**asdict(passage), "named": memory.is_named(passage, answer.text)}
+                {
+                    **asdict(passage),
+                    **with_link(passage),
+                    "named": memory.is_named(passage, answer.text),
+                }
                 for passage in answer.passages
             ],
         }
@@ -137,7 +149,10 @@ def create_app(memory) -> Starlette:
         attempts = [memory.read_attempt(p.text) for p in passages if p.kind == "attempt_history"]
         return {
             "learner": memory.learner_name(),
-            "attempts": sorted(attempts, key=lambda a: a["date"], reverse=True),
+            "attempts": [
+                {**attempt, **link(attempt["problem"])}
+                for attempt in sorted(attempts, key=lambda a: a["date"], reverse=True)
+            ],
             "topics": [p.title for p in passages if p.kind == "topic_notes"],
             "results": RESULTS,
             "limits": LIMITS,

@@ -28,6 +28,7 @@ fieldset{border:0;margin:0;padding:0;min-width:0}
 .choice:has(:checked){border-color:var(--focus);background:var(--bg)}
 #recordForm button{margin-top:14px}
 p{margin:0}
+a{color:var(--focus)}
 .status:not(:empty){margin-top:12px;color:var(--soft);overflow-wrap:anywhere}
 .status.error:not(:empty){color:var(--bad)}
 .status.done:not(:empty){color:var(--ok)}

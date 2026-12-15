@@ -7,6 +7,7 @@ import httpx
 from starlette.testclient import TestClient
 
 from pattern_coach import memory as real
+from pattern_coach.leetcode import NUMBERS, link, tidy
 from pattern_coach.web import LIMITS, create_app
 
 URL = "http://127.0.0.1"
@@ -166,6 +167,37 @@ class StoredTextTest(unittest.TestCase):
         self.assertTrue(named("attempt_history", "Binary Search", 'You solved "Binary Search".'))
         self.assertFalse(named("attempt_history", "Binary Search", "You know binary search."))
         self.assertFalse(named("feedback", "", "Drawing helps you."))
+
+
+class LeetCodeTest(unittest.TestCase):
+    def test_known_problems_get_their_number_and_link(self):
+        for typed in ("reverse integer", "7. Reverse Integer", "7"):
+            self.assertEqual(tidy(typed), "Reverse Integer")
+        self.assertEqual(
+            link("Reverse Integer"),
+            {
+                "label": "7. Reverse Integer",
+                "url": "https://leetcode.com/problems/reverse-integer/",
+            },
+        )
+        self.assertEqual(link("Pow(x, n)")["url"], "https://leetcode.com/problems/powx-n/")
+        self.assertTrue(link("N-Queens")["url"].endswith("/n-queens/"))
+        self.assertEqual(len(set(NUMBERS.values())), len(NUMBERS))
+
+    def test_typed_number_is_used_for_other_problems(self):
+        self.assertEqual(tidy("9999. My Puzzle"), "9999. My Puzzle")
+        self.assertEqual(link("9999. My Puzzle")["label"], "9999. My Puzzle")
+        passage = real.Passage("x", "attempt_history", "9999. My Puzzle", "")
+        self.assertTrue(real.is_named(passage, "Retry My Puzzle."))
+
+    def test_unknown_problem_without_a_number_gets_no_link(self):
+        self.assertEqual(link("My Puzzle"), {"label": "My Puzzle", "url": None})
+
+    def test_link_always_goes_to_leetcode(self):
+        for title in ("1. javascript:alert(1)", '2. "><script>', "3. ../../evil", "4. ???"):
+            url = link(title)["url"]
+            self.assertTrue(url is None or url.startswith("https://leetcode.com/problems/"), url)
+            self.assertNotRegex(url or "", r"[<>\"]|\.\.")
 
 
 if __name__ == "__main__":

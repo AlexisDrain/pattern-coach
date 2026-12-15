@@ -24,6 +24,9 @@ we tried it. The page only answers on this computer, and it adds no packages: it
 server that Cognee already installs. The other commands do the same from the terminal. Stop the
 page before using them, because both open the same memory.
 
+Problems show their LeetCode number and a link. `data/leetcode.json` knows the numbers of 174
+well-known problems. For any other, type the number with the title, such as `7. Reverse Integer`.
+
 `load` remembers two sources: `data/topic_notes.md` (how topics build on each other) and
 `data/attempts.json` (the history of a made-up learner). `ask` recalls from memory and lists the
 sources behind the answer. Memory is kept in `.memory/`, so it survives restarts.

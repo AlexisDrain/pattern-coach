@@ -10,6 +10,17 @@ function el(tag, cls, text) {
   return e;
 }
 
+// A problem as "7. Reverse Integer", linked to LeetCode when the server knows the address.
+function problem(p, tag) {
+  if (!p.url) return el(tag, '', p.label);
+  const name = el(tag), a = el('a', '', p.label);
+  a.href = p.url;
+  a.target = '_blank';
+  a.rel = 'noopener noreferrer';
+  name.append(a);
+  return name;
+}
+
 function status(box, kind, text) {
   box.className = 'status ' + kind;
   box.textContent = text;
@@ -55,7 +66,7 @@ async function work(box, text, task) {
 function card(p) {
   const kind = {attempt_history: 'Your attempt', topic_notes: 'Topic note', feedback: 'Your feedback'}[p.kind];
   const box = el('div', 'item');
-  if (p.title) box.append(el('b', '', p.title));
+  if (p.title) box.append(problem(p, 'b'));
   box.append(el('span', '', p.text), el('small', '', `${kind || 'Stored'}, from “${p.source}”`));
   return box;
 }
@@ -95,7 +106,7 @@ async function showMemory() {
     $(id).maxLength = m.limits[field || id];
   $('history').replaceChildren(...m.attempts.map(a => {
     const row = el('div', 'past');
-    row.append(el('span', '', a.problem), el('small', '', `${a.result}, ${a.topic}, ${a.date}`));
+    row.append(problem(a, 'span'), el('small', '', `${a.result}, ${a.topic}, ${a.date}`));
     if (a.mistake) row.append(el('p', '', 'Went wrong: ' + a.mistake));
     if (a.help_that_worked) row.append(el('p', '', 'Helped: ' + a.help_that_worked));
     return row;

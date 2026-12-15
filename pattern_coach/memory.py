@@ -35,6 +35,8 @@ from cognee.infrastructure.databases.exceptions import DatabaseNotCreatedError  
 from cognee.infrastructure.files.utils.open_data_file import open_data_file  # noqa: E402
 from cognee.tasks.ingestion.data_item import DataItem  # noqa: E402
 
+from pattern_coach.leetcode import split_number, tidy  # noqa: E402
+
 COACH_PROMPT = """You are a coding-practice coach who remembers this learner.
 Answer only from the context you are given; if it does not cover the question, say so.
 Back up advice with the learner's own attempts, by problem title, and with how topics
@@ -124,7 +126,8 @@ def is_named(passage: Passage, answer: str) -> bool:
     if passage.kind == "topic_notes":
         return passage.title.lower() in answer.lower()
     # Exact for problems: "Binary Search" is a problem, "binary search" is a topic.
-    return bool(passage.title) and passage.title in answer
+    title = split_number(passage.title)[1]
+    return bool(title) and title in answer
 
 
 def learner_name() -> str:
@@ -149,7 +152,7 @@ async def load() -> list[str]:
 
 async def record_attempt(attempt: dict) -> str:
     """Remember one new attempt."""
-    attempt = {"date": date.today().isoformat(), **attempt}
+    attempt = {"date": date.today().isoformat(), **attempt, "problem": tidy(attempt["problem"])}
     text = attempt_sentence(learner_name(), attempt)
     await _remember(text, f"recorded attempt: {attempt['problem']}", "attempt_history")
     return text
