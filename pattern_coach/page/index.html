@@ -28,10 +28,20 @@
       <div id="answer" hidden>
         <p class="asked" id="asked"></p>
         <div class="reply" id="reply"></div>
-        <h3>The memory behind this answer</h3>
-        <div id="named"></div>
-        <details id="others"><summary></summary><div></div></details>
       </div>
+    </section>
+    <section aria-labelledby="mapTitle">
+      <h2 id="mapTitle">Your skill map</h2>
+      <p class="empty" id="mapNote">From Cognee's graph. Each topic builds on the ones to its left. Choose one to see why.</p>
+      <div id="map"></div>
+      <div id="topicBox" aria-live="polite"></div>
+      <h3>What to work on next</h3>
+      <div id="nextUp"></div>
+    </section>
+    <section id="behind" aria-labelledby="behindTitle" hidden>
+      <h2 id="behindTitle">The memory behind this answer</h2>
+      <div id="named"></div>
+      <details id="others"><summary></summary><div></div></details>
     </section>
   </div>
   <div class="col">
@@ -51,6 +61,15 @@
         <button class="main" type="submit">Save to memory</button>
       </form>
       <p class="status" id="recordStatus" role="status"></p>
+    </section>
+    <section aria-labelledby="feedbackTitle">
+      <h2 id="feedbackTitle">Teach your coach</h2>
+      <form id="feedbackForm">
+        <label for="feedback">What kind of help works for you, or doesn't?</label>
+        <textarea id="feedback" name="feedback" rows="2" required></textarea>
+        <button class="main" type="submit">Remember this</button>
+      </form>
+      <p class="status" id="feedbackStatus" role="status"></p>
     </section>
     <section aria-labelledby="historyTitle">
       <h2 id="historyTitle">What I remember about you</h2>

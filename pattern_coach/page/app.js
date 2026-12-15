@@ -64,7 +64,7 @@ async function work(box, text, task) {
 }
 
 function card(p) {
-  const kind = {attempt_history: 'Your attempt', topic_notes: 'Topic note', feedback: 'Your feedback'}[p.kind];
+  const kind = {attempt_history: 'Your attempt', topic_notes: 'Topic note', feedback: 'Your feedback', decisions: 'How Pattern Coach was built'}[p.kind];
   const box = el('div', 'item');
   if (p.title) box.append(problem(p, 'b'));
   box.append(el('span', '', p.text), el('small', '', `${kind || 'Stored'}, from “${p.source}”`));
@@ -73,10 +73,14 @@ function card(p) {
 
 function ask(question) {
   return work($('askStatus'), 'Recalling from memory. This can take a minute.', async () => {
-    $('answer').hidden = true;
+    $('answer').hidden = $('behind').hidden = true;
     const {answer, passages} = await call('/api/ask', {question});
     // Feedback has no title the answer could name, so it is always shown.
     const first = p => p.named || p.kind === 'feedback';
+    const said = answer.toLowerCase();
+    used = map.topics.map(t => t.name).filter(t => said.includes(t));
+    if (used.length) chosen = '';
+    drawMap();
     const named = passages.filter(first), others = passages.filter(p => !first(p));
     $('asked').textContent = 'You asked: ' + question;
     // The model marks important words with **two stars**. Anything else it writes stays plain text.
@@ -87,9 +91,84 @@ function ask(question) {
     $('others').open = false;
     $('others').firstElementChild.textContent = `Also stored in the sources Cognee used (${others.length})`;
     $('others').lastElementChild.replaceChildren(...others.map(card));
-    $('answer').hidden = false;
+    $('answer').hidden = $('behind').hidden = false;
     return '';
   });
+}
+
+// The skill map. The topics, lines and levels all come from the server.
+const LEVEL = {strong: 'Strong', learning: 'Learning', weak: 'Weak', new: 'Not tried yet'};
+const BOX = {w: 176, h: 50, x: 226, y: 66};
+let map = {topics: [], links: [], next: []}, chosen = '', used = [];
+const capital = text => text[0].toUpperCase() + text.slice(1);
+
+function shape(tag, attributes, text) {
+  const e = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const name in attributes) e.setAttribute(name, attributes[name]);
+  if (text) e.textContent = text;
+  return e;
+}
+
+function drawMap() {
+  const {topics, links, next} = map, columns = [], at = {};
+  $('map').hidden = !topics.length;
+  $('mapNote').textContent = !topics.length
+    ? 'Nothing in the graph yet. Run the load command to add the topic notes.'
+    : used.length ? 'Yellow topics are the ones your last answer talks about. Choose one to see why.'
+    : "From Cognee's graph. Each topic builds on the ones to its left. Choose one to see why.";
+  for (const t of topics) (columns[t.column] ||= []).push(t);
+  const tall = Math.max(1, ...columns.filter(Boolean).map(c => c.length));
+  columns.forEach((c, i) => c.forEach((t, j) =>
+    at[t.name] = [i * BOX.x + 4, (j + (tall - c.length) / 2) * BOX.y + 4]));
+  const svg = shape('svg', {viewBox: `0 0 ${(columns.length - 1) * BOX.x + BOX.w + 8} ${tall * BOX.y}`,
+    role: 'group', 'aria-label': 'Topics and how they build on each other'});
+  // Everything the chosen topic rests on.
+  const path = new Set([chosen]);
+  for (const name of path) for (const l of links) if (l.from === name) path.add(l.to);
+  for (const l of links) {
+    const [x1, y1] = at[l.to], [x2, y2] = at[l.from], a = x1 + BOX.w, b = y1 + BOX.h / 2, d = y2 + BOX.h / 2;
+    const bend = Math.max(25, (x2 - a) / 2);
+    svg.append(shape('path', {d: `M${a} ${b}C${a + bend} ${b} ${x2 - bend} ${d} ${x2} ${d}`,
+      class: (l.label === 'builds on' ? '' : 'other ') + (path.has(l.from) ? 'on' : '')}));
+  }
+  for (const t of topics) {
+    const [x, y] = at[t.name], g = shape('g', {tabindex: 0, role: 'button', 'aria-pressed': t.name === chosen,
+      'aria-label': `${t.name}: ${LEVEL[t.level]}`,
+      class: t.level + (t.name === chosen ? ' chosen' : '') + (used.includes(t.name) ? ' named' : '')});
+    g.append(shape('rect', {x, y, width: BOX.w, height: BOX.h, rx: 9}),
+      shape('text', {x: x + BOX.w / 2, y: y + 21}, capital(t.name)),
+      shape('text', {x: x + BOX.w / 2, y: y + 39, class: 'level'}, LEVEL[t.level]));
+    const choose = () => {
+      chosen = t.name === chosen ? '' : t.name;
+      const left = $('map').scrollLeft;
+      drawMap();
+      $('map').scrollLeft = left;
+      [...$('map').querySelectorAll('g')].find(e => e.getAttribute('aria-label').startsWith(t.name + ':')).focus();
+    };
+    g.onclick = choose;
+    g.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); choose(); } };
+    svg.append(g);
+  }
+  $('map').replaceChildren(svg);
+
+  const t = topics.find(t => t.name === chosen), box = el('div', 'item');
+  if (t) {
+    box.append(el('b', '', `${capital(t.name)}: ${LEVEL[t.level].toLowerCase()}`));
+    if (t.first.length) box.append(el('p', '', `Work on ${t.first.join(' and ')} first. This topic builds on it.`));
+    for (const l of links) if (l.from === t.name) box.append(el('p', 'empty', `Cognee linked: ${l.from} ${l.label} ${l.to}`));
+    for (const a of t.attempts) { const p = problem(a, 'p'); p.append(`: ${a.result}`); box.append(p); }
+    if (!t.attempts.length) box.append(el('p', '', 'No attempts yet.'));
+    if (t.suggested) { const p = el('p', '', 'Try next: '); p.append(problem(t.suggested, 'span')); box.append(p); }
+  }
+  $('topicBox').replaceChildren(...(t ? [box] : []));
+  $('nextUp').replaceChildren(...next.map(n => {
+    const c = el('div', 'item'), s = topics.find(t => t.name === n.topic).suggested;
+    c.append(el('small', '', `${n.kind}: ${n.topic}`));
+    if (s) c.append(problem(s, 'b'));
+    c.append(el('span', '', n.why));
+    return c;
+  }));
+  if (!next.length) $('nextUp').append(el('p', 'empty', 'Record an attempt to get suggestions.'));
 }
 
 async function showMemory() {
@@ -102,7 +181,7 @@ async function showMemory() {
     label.append(input, r);
     return label;
   }));
-  for (const [id, field] of [['question'], ['problem'], ['topic'], ['mistake'], ['help', 'help_that_worked']])
+  for (const [id, field] of [['question'], ['problem'], ['topic'], ['mistake'], ['help', 'help_that_worked'], ['feedback']])
     $(id).maxLength = m.limits[field || id];
   $('history').replaceChildren(...m.attempts.map(a => {
     const row = el('div', 'past');
@@ -111,6 +190,8 @@ async function showMemory() {
     if (a.help_that_worked) row.append(el('p', '', 'Helped: ' + a.help_that_worked));
     return row;
   }));
+  map = await call('/api/skills');
+  drawMap();
   if (!m.attempts.length) $('history').append(el('p', 'empty', 'No attempts yet. Record one, or run the load command to add the sample history.'));
 }
 
@@ -125,6 +206,16 @@ $('recordForm').onsubmit = event => {
   const form = event.target, attempt = Object.fromEntries(new FormData(form));
   work($('recordStatus'), 'Saving to memory. This can take a minute.', async () => {
     const {remembered} = await call('/api/attempts', attempt);
+    form.reset();
+    await showMemory();
+    return 'Remembered: ' + remembered;
+  });
+};
+$('feedbackForm').onsubmit = event => {
+  event.preventDefault();
+  const form = event.target, feedback = $('feedback').value;
+  work($('feedbackStatus'), 'Saving to memory. This can take a minute.', async () => {
+    const {remembered} = await call('/api/feedback', {feedback});
     form.reset();
     await showMemory();
     return 'Remembered: ' + remembered;

@@ -40,3 +40,15 @@ What was tried, what was learned and what changed. Checkpoint IDs can be opened 
   Every recorded attempt is one more item, so more would go missing over time.
 - **Changed:** a stored attempt or topic note is also shown when the answer names its title.
   Feedback has no title to look for, so it can still be missing from the list.
+
+## Draw the map from Cognee's links, and the levels from the attempts (2026-12-15)
+
+- **Tried:** the prototype's skill map had its topics and links typed into the page. We looked at
+  what Cognee had stored, to see if the map could come from memory instead.
+- **Learned:** Cognee had made every "builds on" link from the topic notes, and one more that we had
+  not planned: dynamic programming "often has gap in" recursion. But it named the results of attempts
+  in different ways ("solved alone", "solved", "attempted"), so those links can't be counted on.
+- **Changed:** topics and lines come only from Cognee's graph. Levels come from the stored attempts.
+  Without Cognee there is no map.
+- **Left out:** the prototype's code editor and scripted hints. That coaching was typed in, not
+  recalled from memory.

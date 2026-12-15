@@ -20,11 +20,19 @@ from starlette.routing import Route
 
 from pattern_coach import RESULTS
 from pattern_coach.leetcode import link
+from pattern_coach.skills import skill_map
 
 HOST = "127.0.0.1"
 PAGE = Path(__file__).resolve().parent / "page"
 MAX_BODY = 8_000  # bytes
-LIMITS = {"question": 500, "problem": 120, "topic": 60, "mistake": 300, "help_that_worked": 300}
+LIMITS = {
+    "question": 500,
+    "problem": 120,
+    "topic": 60,
+    "mistake": 300,
+    "help_that_worked": 300,
+    "feedback": 300,
+}
 HEADERS = {
     "Content-Security-Policy": "default-src 'none'; script-src 'self'; style-src 'self'; "
     "connect-src 'self'; img-src data:; base-uri 'none'; form-action 'none'; "
@@ -144,6 +152,13 @@ def create_app(memory) -> Starlette:
     async def save_attempt(data: dict) -> dict:
         return {"remembered": await memory.record_attempt(clean_attempt(data))}
 
+    async def save_feedback(data: dict) -> dict:
+        return {"remembered": await memory.record_feedback(clean(data, "feedback", "Feedback"))}
+
+    async def read_map() -> dict:
+        passages = [p for p in await memory.stored() if p.kind == "attempt_history"]
+        return skill_map(await memory.graph(), [memory.read_attempt(p.text) for p in passages])
+
     async def read_memory() -> dict:
         passages = await memory.stored()
         attempts = [memory.read_attempt(p.text) for p in passages if p.kind == "attempt_history"]
@@ -164,6 +179,12 @@ def create_app(memory) -> Starlette:
     async def record(request: Request) -> JSONResponse:
         return await respond(request, one_at_a_time(request, save_attempt))
 
+    async def feedback(request: Request) -> JSONResponse:
+        return await respond(request, one_at_a_time(request, save_feedback))
+
+    async def skills(request: Request) -> JSONResponse:
+        return await respond(request, read_map())
+
     async def overview(request: Request) -> JSONResponse:
         return await respond(request, read_memory())
 
@@ -181,6 +202,8 @@ def create_app(memory) -> Starlette:
             Route("/api/memory", overview),
             Route("/api/ask", ask, methods=["POST"]),
             Route("/api/attempts", record, methods=["POST"]),
+            Route("/api/feedback", feedback, methods=["POST"]),
+            Route("/api/skills", skills),
         ],
         # Refuses other host names, so a website can't point its own name at this page.
         middleware=[Middleware(TrustedHostMiddleware, allowed_hosts=[HOST, "localhost"])],

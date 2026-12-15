@@ -27,8 +27,17 @@ page before using them, because both open the same memory.
 Problems show their LeetCode number and a link. `data/leetcode.json` knows the numbers of 174
 well-known problems. For any other, type the number with the title, such as `7. Reverse Integer`.
 
-`load` remembers two sources: `data/topic_notes.md` (how topics build on each other) and
-`data/attempts.json` (the history of a made-up learner). `ask` recalls from memory and lists the
+**Your skill map** draws the topics in Cognee's graph. Every line is a link Cognee made from the
+topic notes, and the colors come from your stored attempts. After an answer, the topics it talks
+about turn yellow. **What to work on next** follows the links back: if your weakest topic builds on
+another weak one, start there. The map uses no model, so it is instant and free. It suggests
+problems from `data/problems.json` (titles only). **Teach your coach** saves what kind of help works
+for you, and later answers use it.
+
+`load` remembers three sources: `data/topic_notes.md` (how topics build on each other),
+`data/attempts.json` (the history of a made-up learner) and `data/decision_checkpoint.md` (one
+Entire checkpoint from our own build). Ask "Why does each question get its own session, and which
+checkpoint shows that?" to see the coach explain how it was made. `ask` recalls from memory and lists the
 sources behind the answer. Memory is kept in `.memory/`, so it survives restarts.
 
 The tests need no key or network: `uv run python -m unittest discover -s tests`

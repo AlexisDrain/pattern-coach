@@ -26,7 +26,7 @@ fieldset{border:0;margin:0;padding:0;min-width:0}
 .choice{display:flex;align-items:center;gap:8px;margin:0;padding:7px 12px;border:1px solid var(--line);border-radius:8px;color:var(--ink);cursor:pointer}
 .choice input{width:auto;margin:0;accent-color:var(--focus)}
 .choice:has(:checked){border-color:var(--focus);background:var(--bg)}
-#recordForm button{margin-top:14px}
+#recordForm button,#feedbackForm button{margin-top:14px}
 p{margin:0}
 a{color:var(--focus)}
 .status:not(:empty){margin-top:12px;color:var(--soft);overflow-wrap:anywhere}
@@ -41,6 +41,27 @@ a{color:var(--focus)}
 .item{background:var(--bg);border-radius:8px;padding:9px 13px;margin-bottom:8px;white-space:pre-line;overflow-wrap:anywhere}
 .item b,.item small{display:block}
 .item small,.empty{color:var(--soft)}
+/* The skill map. A line is a link in Cognee's graph, dashed when it is not "builds on". */
+#map{overflow-x:auto;margin:10px 0}
+#map svg{display:block;width:100%;min-width:620px;height:auto}
+#map path{fill:none;stroke:var(--line);stroke-width:2}
+#map path.other{stroke-dasharray:6 5;stroke:var(--bad)}
+#map path.on{stroke:var(--focus);stroke-width:3}
+#map path.other.on{stroke:var(--bad)}
+#map g{cursor:pointer;outline:0}
+#map rect{fill:var(--deep);stroke:var(--soft);stroke-width:1.5}
+#map .strong rect{stroke:var(--ok)}
+#map .weak rect{stroke:var(--bad)}
+#map .new rect{stroke-dasharray:5 4}
+#map text{fill:var(--ink);font-size:15px;font-weight:600;text-anchor:middle}
+#map .level{font-size:13px;font-weight:400}
+#map .strong .level{fill:var(--ok)}
+#map .weak .level{fill:var(--bad)}
+#map .named rect{fill:var(--mark);stroke:var(--mark)}
+#map .named text,#map .named .level{fill:var(--onmark)}
+#map .chosen rect,#map g:focus-visible rect{stroke:var(--focus);stroke-width:4}
+#nextUp{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}
+#nextUp .item{margin:0}
 summary{cursor:pointer;color:var(--focus);padding:6px 0}
 .past{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px;padding:8px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
 .past:first-child{border-top:0}

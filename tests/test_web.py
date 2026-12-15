@@ -8,6 +8,7 @@ from starlette.testclient import TestClient
 
 from pattern_coach import memory as real
 from pattern_coach.leetcode import NUMBERS, link, tidy
+from pattern_coach.skills import PROBLEMS, skill_map
 from pattern_coach.web import LIMITS, create_app
 
 URL = "http://127.0.0.1"
@@ -44,6 +45,38 @@ class FakeMemory:
         return self.items[-1]
 
 
+    async def record_feedback(self, feedback):
+        self.items.append(feedback)
+        return feedback
+
+    async def graph(self):
+        return GRAPH
+
+
+def entity(name):
+    return {"id": name, "label": name.title(), "type": "Entity"}
+
+
+def edge(source, label, target):
+    return {"source": source, "label": label, "target": target}
+
+
+GRAPH = {
+    "nodes": [
+        *map(entity, ("arrays", "recursion", "backtracking", "graphs", "subsets", "robin")),
+        {"id": "note", "label": "note", "type": "TextDocument"},
+    ],
+    "edges": [
+        edge("recursion", "builds_on", "arrays"),
+        edge("backtracking", "builds_on", "recursion"),
+        edge("graphs", "builds_on", "arrays"),
+        edge("subsets", "has_topic", "backtracking"),
+        edge("robin", "got_stuck_on", "subsets"),
+        edge("note", "contains", "arrays"),
+    ],
+}
+
+
 class PageTest(unittest.TestCase):
     def setUp(self):
         self.memory = FakeMemory()
@@ -71,6 +104,8 @@ class PageTest(unittest.TestCase):
             ("/api/ask", {"question": 5}),
             ("/api/ask", {"question": "x" * (LIMITS["question"] + 1)}),
             ("/api/ask", ["not an object"]),
+            ("/api/feedback", {}),
+            ("/api/feedback", {"feedback": "x" * (LIMITS["feedback"] + 1)}),
             ("/api/attempts", {**ATTEMPT, "problem": ""}),
             ("/api/attempts", {**ATTEMPT, "result": "great"}),
             ("/api/attempts", {**ATTEMPT, "result": ["got stuck"]}),
@@ -110,6 +145,20 @@ class PageTest(unittest.TestCase):
         script = self.client.get("/app.js").text
         for unsafe in ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write"):
             self.assertNotIn(unsafe, script)
+
+    def test_map_shows_a_new_attempt(self):
+        def level():
+            topics = self.client.get("/api/skills").json()["topics"]
+            return {t["name"]: t["level"] for t in topics}["backtracking"]
+
+        self.assertEqual(level(), "new")
+        self.client.post("/api/attempts", json=ATTEMPT)
+        self.assertEqual(level(), "weak")
+
+    def test_feedback_is_remembered(self):
+        response = self.client.post("/api/feedback", json={"feedback": " Drawings\nhelp. "})
+        self.assertEqual(response.json(), {"remembered": "Drawings help."})
+        self.assertEqual(self.memory.items, ["Drawings help."])
 
     def test_errors_hide_details(self):
         for error in (RuntimeError("key sk-secret"), real.CogneeProblem("path sk-secret")):
@@ -159,6 +208,12 @@ class StoredTextTest(unittest.TestCase):
         passages = real.split_passages("topic_notes.md", "topic_notes", text)
         self.assertEqual((passages[0].title, len(passages)), ("Arrays", text.count("\n## ")))
 
+    def test_decision_note_is_titled_by_its_checkpoint(self):
+        text = (real.DATA / "decision_checkpoint.md").read_text(encoding="utf-8")
+        [passage] = real.split_passages("x", "decisions", text)
+        self.assertTrue(real.is_named(passage, f"See checkpoint {passage.title}."))
+        self.assertFalse(real.is_named(passage, "Practice recursion."))
+
     def test_only_mentioned_problems_and_topics_count_as_named(self):
         def named(kind, title, answer):
             return real.is_named(real.Passage("x", kind, title, ""), answer)
@@ -167,6 +222,44 @@ class StoredTextTest(unittest.TestCase):
         self.assertTrue(named("attempt_history", "Binary Search", 'You solved "Binary Search".'))
         self.assertFalse(named("attempt_history", "Binary Search", "You know binary search."))
         self.assertFalse(named("feedback", "", "Drawing helps you."))
+
+
+class SkillMapTest(unittest.TestCase):
+    def attempt(self, problem, topic, result, day="2026-12-01"):
+        return {"problem": problem, "topic": topic, "result": result, "date": day}
+
+    def test_topics_and_links_come_only_from_the_graph(self):
+        found = skill_map(GRAPH, [self.attempt("Two Sum", "hash maps", "solved alone")])
+        columns = {t["name"]: t["column"] for t in found["topics"]}
+        self.assertEqual(columns, {"arrays": 0, "graphs": 1, "recursion": 1, "backtracking": 2})
+        self.assertIn({"from": "graphs", "label": "builds on", "to": "arrays"}, found["links"])
+        empty = skill_map({"nodes": [], "edges": []}, [])
+        self.assertEqual(empty, {"topics": [], "links": [], "next": []})
+
+    def test_weak_topic_leads_back_to_the_weak_one_below_it(self):
+        found = skill_map(GRAPH, [
+            self.attempt("Subsets", "backtracking", "got stuck"),
+            self.attempt("Pow(x, n)", "recursion", "got stuck"),
+            self.attempt("Two Sum", "arrays", "solved alone"),
+        ])["next"]
+        self.assertEqual([n["topic"] for n in found], ["recursion", "graphs", "arrays"])
+        self.assertIn("Backtracking is your weakest topic", found[0]["why"])
+
+    def test_latest_attempt_at_a_problem_counts(self):
+        found = skill_map(GRAPH, [
+            self.attempt("Subsets", "backtracking", "solved alone", "2026-12-02"),
+            self.attempt("Subsets", "backtracking", "got stuck", "2026-12-01"),
+        ])
+        self.assertEqual(found["topics"][-1]["level"], "strong")
+
+    def test_links_in_a_circle_do_not_hang(self):
+        around = {**GRAPH, "edges": [*GRAPH["edges"], edge("arrays", "builds_on", "backtracking")]}
+        self.assertEqual(len(skill_map(around, [])["topics"]), 4)
+
+    def test_suggested_problems_have_links(self):
+        for titles in PROBLEMS.values():
+            for title in titles:
+                self.assertIn(title, NUMBERS)
 
 
 class LeetCodeTest(unittest.TestCase):
