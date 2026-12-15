@@ -1,6 +1,7 @@
 """The page's rules, checked with a stand-in for memory: no key, network or stored data needed."""
 
 import asyncio
+import re
 import unittest
 from unittest.mock import AsyncMock, patch
 
@@ -174,6 +175,20 @@ class PageTest(unittest.TestCase):
         self.assertEqual(found["label"], "1. Two Sum")
         self.assertIsNone(self.client.get("/api/problem?problem=99999").json()["url"])
         self.assertEqual(self.client.get("/api/problem").status_code, 400)
+
+    def test_page_files_stay_as_they_were_at_the_start(self):
+        with patch("pathlib.Path.read_text", side_effect=AssertionError("read again")):
+            for path, kind in [("/", "html"), ("/style.css", "css"), ("/app.js", "javascript")]:
+                response = self.client.get(path)
+                self.assertEqual(response.status_code, 200)
+                self.assertIn(kind, response.headers["content-type"])
+
+    def test_every_box_has_a_limit(self):
+        # A box without one refuses all typing.
+        page = self.client.get("/").text
+        limits = self.client.get("/api/memory").json()["limits"]
+        for name in re.findall(r'<(?:textarea|input) id="\w+" name="(\w+)"', page):
+            self.assertIn(name, limits)
 
     def test_map_shows_a_new_attempt(self):
         def level():

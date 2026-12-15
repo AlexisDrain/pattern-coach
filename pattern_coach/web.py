@@ -15,7 +15,7 @@ from starlette.applications import Starlette
 from starlette.middleware import Middleware
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.requests import Request
-from starlette.responses import FileResponse, JSONResponse
+from starlette.responses import JSONResponse, Response
 from starlette.routing import Route
 
 from pattern_coach import RESULTS
@@ -215,17 +215,20 @@ def create_app(memory) -> Starlette:
     async def overview(request: Request) -> JSONResponse:
         return await respond(request, read_memory())
 
-    def page_file(name: str):
-        async def send(request: Request) -> FileResponse:
-            return FileResponse(PAGE / name, headers=HEADERS)
+    def page_file(name: str, kind: str):
+        # Read once, so a page that was updated later never meets this older program.
+        text = (PAGE / name).read_text(encoding="utf-8")
+
+        async def send(request: Request) -> Response:
+            return Response(text, media_type=kind, headers=HEADERS)
 
         return send
 
     return Starlette(
         routes=[
-            Route("/", page_file("index.html")),
-            Route("/style.css", page_file("style.css")),
-            Route("/app.js", page_file("app.js")),
+            Route("/", page_file("index.html", "text/html")),
+            Route("/style.css", page_file("style.css", "text/css")),
+            Route("/app.js", page_file("app.js", "text/javascript")),
             Route("/api/memory", overview),
             Route("/api/ask", ask, methods=["POST"]),
             Route("/api/attempts", record, methods=["POST"]),
