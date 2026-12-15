@@ -6,6 +6,7 @@ Nothing in this file knows an answer: it only says how to save and how to recall
 
 import json
 import os
+import re
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
@@ -31,7 +32,10 @@ os.environ.setdefault("AUTO_FEEDBACK", "false")
 import cognee  # noqa: E402  (also loads .env)
 from cognee import SearchType  # noqa: E402
 from cognee.infrastructure.databases.exceptions import DatabaseNotCreatedError  # noqa: E402
+from cognee.infrastructure.files.utils.open_data_file import open_data_file  # noqa: E402
 from cognee.tasks.ingestion.data_item import DataItem  # noqa: E402
+
+from pattern_coach.leetcode import split_number, tidy  # noqa: E402
 
 COACH_PROMPT = """You are a coding-practice coach who remembers this learner.
 Answer only from the context you are given; if it does not cover the question, say so.
@@ -43,10 +47,25 @@ class MemoryProblem(Exception):
     """Something the person running the command can fix. The message says how."""
 
 
+class CogneeProblem(MemoryProblem):
+    """Cognee reporting on itself. Its message may hold technical details."""
+
+
+@dataclass
+class Passage:
+    """One stored attempt, topic note or feedback, as it was saved."""
+
+    source: str
+    kind: str  # attempt_history, topic_notes or feedback
+    title: str  # the problem or topic it is about, empty for feedback
+    text: str
+
+
 @dataclass
 class Answer:
     text: str
     sources: list[str]
+    passages: list[Passage]  # what those sources hold, and anything else the answer names
 
 
 def check_settings() -> None:
@@ -77,6 +96,40 @@ def attempt_sentence(learner: str, attempt: dict) -> str:
     return text
 
 
+# Reads back what attempt_sentence wrote.
+ATTEMPT = re.compile(
+    r'On (?P<date>\S+), .+? tried the problem "(?P<problem>.*)" \(topic: (?P<topic>.*?)\)\. '
+    r"Result: (?P<result>[^.]*)\."
+    r"(?: Mistake: (?P<mistake>.*?)\.)?(?: Help that worked: (?P<help_that_worked>.*)\.)?"
+)
+
+
+def read_attempt(text: str) -> dict | None:
+    """The parts of a stored attempt, or None when the text is not one."""
+    match = ATTEMPT.fullmatch(text)
+    return match.groupdict() if match else None
+
+
+def split_passages(source: str, kind: str, text: str) -> list[Passage]:
+    """A stored item as separate attempts or topics, so each can be shown on its own."""
+    if kind == "attempt_history":
+        found = [(read_attempt(line), line) for line in text.splitlines()]
+        return [Passage(source, kind, attempt["problem"], line) for attempt, line in found if attempt]
+    if kind == "topic_notes":
+        sections = [section.partition("\n") for section in text.split("\n## ")[1:]]
+        return [Passage(source, kind, title.strip(), body.strip()) for title, _, body in sections]
+    return [Passage(source, kind, "", text)]
+
+
+def is_named(passage: Passage, answer: str) -> bool:
+    """Whether the answer mentions the problem or topic this passage is about."""
+    if passage.kind == "topic_notes":
+        return passage.title.lower() in answer.lower()
+    # Exact for problems: "Binary Search" is a problem, "binary search" is a topic.
+    title = split_number(passage.title)[1]
+    return bool(title) and title in answer
+
+
 def learner_name() -> str:
     return json.loads((DATA / "attempts.json").read_text(encoding="utf-8"))["learner"]
 
@@ -99,7 +152,7 @@ async def load() -> list[str]:
 
 async def record_attempt(attempt: dict) -> str:
     """Remember one new attempt."""
-    attempt = {"date": date.today().isoformat(), **attempt}
+    attempt = {"date": date.today().isoformat(), **attempt, "problem": tidy(attempt["problem"])}
     text = attempt_sentence(learner_name(), attempt)
     await _remember(text, f"recorded attempt: {attempt['problem']}", "attempt_history")
     return text
@@ -114,8 +167,8 @@ async def record_feedback(feedback: str) -> str:
 
 async def ask(question: str) -> Answer:
     """Recall from Cognee, with the sources that went into the answer."""
-    labels = await _labels()
-    if not labels:
+    items = await _items()
+    if not items:
         raise MemoryProblem("Memory is empty. Run the load command first.")
     results = await cognee.recall(
         question,
@@ -130,14 +183,24 @@ async def ask(question: str) -> Answer:
         raise MemoryProblem("Memory returned nothing for that question.")
     first = results[0]
     if first.source == "system":  # Cognee reporting on itself, for example a failed build
-        raise MemoryProblem(first.text)
+        raise CogneeProblem(first.text)
 
-    evidence = first.metadata.get("evidence", [])
-    sources = [labels.get(e.get("data_id"), e.get("document_name")) for e in evidence]
-    return Answer(
-        text=first.text.split("\nEvidence:")[0].strip(),
-        sources=sorted({s for s in sources if s}),
-    )
+    cited = {str(e.get("data_id")) for e in first.metadata.get("evidence", [])}
+    text = first.text.split("\nEvidence:")[0].strip()
+    sources, passages = set(), []
+    for item in items:
+        found = await _passages([item])
+        if str(item.id) in cited:
+            sources.add(_label(item))
+        else:  # Cognee cites five items at most, so it can leave out one the answer is about
+            found = [passage for passage in found if is_named(passage, text)]
+        passages += found
+    return Answer(text, sorted(sources), passages)
+
+
+async def stored() -> list[Passage]:
+    """Everything in memory, newest source first. Uses no model."""
+    return await _passages(await _items())
 
 
 async def _remember(text: str, label: str, node_set: str) -> None:
@@ -149,14 +212,27 @@ async def _remember(text: str, label: str, node_set: str) -> None:
     )
 
 
-async def _labels() -> dict[str, str]:
-    """Which stored item is which source: Cognee's item id to our label."""
+async def _items() -> list:
+    """The items Cognee has stored for us, newest first."""
     try:
         datasets = await cognee.datasets.list_datasets()
     except DatabaseNotCreatedError:  # nothing has ever been remembered here
-        return {}
+        return []
     for dataset in datasets:
         if dataset.name == DATASET:
-            items = await cognee.datasets.list_data(dataset.id)
-            return {str(item.id): item.label or item.name for item in items}
-    return {}
+            return list(await cognee.datasets.list_data(dataset.id))
+    return []
+
+
+def _label(item) -> str:
+    return item.label or item.name
+
+
+async def _passages(items: list) -> list[Passage]:
+    passages = []
+    for item in items:
+        async with open_data_file(item.raw_data_location, mode="r", encoding="utf-8") as file:
+            text = file.read()
+        kind = next(iter(json.loads(item.node_set or "[]")), "")
+        passages += split_passages(_label(item), kind, text)
+    return passages
