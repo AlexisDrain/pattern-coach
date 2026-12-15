@@ -52,3 +52,13 @@ What was tried, what was learned and what changed. Checkpoint IDs can be opened 
   Without Cognee there is no map. Checkpoint `01M9Y0HRTND4YJ9S579H89B315`.
 - **Left out:** the prototype's code editor and scripted hints. That coaching was typed in, not
   recalled from memory.
+
+## Guess the topic from the problem, not from the learner's code (2026-12-15)
+
+- **Tried:** the form asked for a topic, but someone stuck on a problem rarely knows it. So the model
+  now works it out when the box is left empty, first by the technique in the pasted solution.
+- **Learned:** a slow two-loop answer to Two Sum was filed under arrays. The lookup the learner had
+  missed is the whole point of that problem, so the map hid the gap it should show.
+- **Changed:** the topic is the technique the problem is meant to train. The code only decides when
+  several fit. Two Sum with the same slow answer then gave hash maps, and five other problems gave
+  the topics we expected.

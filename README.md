@@ -24,8 +24,12 @@ we tried it. The page only answers on this computer, and it adds no packages: it
 server that Cognee already installs. The other commands do the same from the terminal. Stop the
 page before using them, because both open the same memory.
 
-Problems show their LeetCode number and a link. `data/leetcode.json` knows the numbers of 174
-well-known problems. For any other, type the number with the title, such as `7. Reverse Integer`.
+To record an attempt, the LeetCode number is enough: type `1` for Two Sum. `data/leetcode.json` holds
+the numbers and titles of 4,142 problems, never their text. Links are made from the titles, so a
+problem that LeetCode renamed may not open. You don't need to know the topic: leave it empty and the
+model works it out from the problem and your solution, which takes one extra model call. You can paste
+one solution. It is stored with the attempt and later answers can use it. It is never run, and it is
+sent to the model provider.
 
 **Your skill map** draws the topics in Cognee's graph. Every line is a link Cognee made from the
 topic notes, and the colors come from your stored attempts. After an answer, the topics it talks

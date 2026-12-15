@@ -21,6 +21,13 @@ function problem(p, tag) {
   return name;
 }
 
+// A pasted solution, folded away until it is wanted.
+function solution(code) {
+  const box = el('details');
+  box.append(el('summary', '', 'Your solution'), el('pre', 'code', code));
+  return box;
+}
+
 function status(box, kind, text) {
   box.className = 'status ' + kind;
   box.textContent = text;
@@ -68,6 +75,7 @@ function card(p) {
   const box = el('div', 'item');
   if (p.title) box.append(problem(p, 'b'));
   box.append(el('span', '', p.text), el('small', '', `${kind || 'Stored'}, from “${p.source}”`));
+  if (p.solution) box.append(solution(p.solution));
   return box;
 }
 
@@ -181,13 +189,14 @@ async function showMemory() {
     label.append(input, r);
     return label;
   }));
-  for (const [id, field] of [['question'], ['problem'], ['topic'], ['mistake'], ['help', 'help_that_worked'], ['feedback']])
+  for (const [id, field] of [['question'], ['problem'], ['topic'], ['mistake'], ['help', 'help_that_worked'], ['feedback'], ['solution']])
     $(id).maxLength = m.limits[field || id];
   $('history').replaceChildren(...m.attempts.map(a => {
     const row = el('div', 'past');
     row.append(problem(a, 'span'), el('small', '', `${a.result}, ${a.topic}, ${a.date}`));
     if (a.mistake) row.append(el('p', '', 'Went wrong: ' + a.mistake));
     if (a.help_that_worked) row.append(el('p', '', 'Helped: ' + a.help_that_worked));
+    if (a.solution) row.append(solution(a.solution));
     return row;
   }));
   map = await call('/api/skills');
@@ -207,9 +216,24 @@ $('recordForm').onsubmit = event => {
   work($('recordStatus'), 'Saving to memory. This can take a minute.', async () => {
     const {remembered} = await call('/api/attempts', attempt);
     form.reset();
+    $('found').replaceChildren();
     await showMemory();
     return 'Remembered: ' + remembered;
   });
+};
+// Shows which problem a number or title means, before anything is saved.
+let typing;
+$('problem').oninput = () => {
+  clearTimeout(typing);
+  typing = setTimeout(async () => {
+    const typed = $('problem').value.trim();
+    let found = null;
+    try { if (typed) found = await call('/api/problem?problem=' + encodeURIComponent(typed)); } catch { /* saving reports it */ }
+    if (typed !== $('problem').value.trim()) return;
+    $('found').replaceChildren();
+    if (found && found.url) $('found').append(problem(found, 'span'));
+    else if (/^#?\d+$/.test(typed)) $('found').append(`I don't know problem ${typed}. Type its title too.`);
+  }, 200);
 };
 $('feedbackForm').onsubmit = event => {
   event.preventDefault();

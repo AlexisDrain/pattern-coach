@@ -19,12 +19,12 @@ from starlette.responses import FileResponse, JSONResponse
 from starlette.routing import Route
 
 from pattern_coach import RESULTS
-from pattern_coach.leetcode import link
+from pattern_coach.leetcode import link, tidy
 from pattern_coach.skills import skill_map
 
 HOST = "127.0.0.1"
 PAGE = Path(__file__).resolve().parent / "page"
-MAX_BODY = 8_000  # bytes
+MAX_BODY = 24_000  # bytes
 LIMITS = {
     "question": 500,
     "problem": 120,
@@ -32,6 +32,7 @@ LIMITS = {
     "mistake": 300,
     "help_that_worked": 300,
     "feedback": 300,
+    "solution": 5_000,
 }
 HEADERS = {
     "Content-Security-Policy": "default-src 'none'; script-src 'self'; style-src 'self'; "
@@ -86,12 +87,27 @@ def clean(data: dict, field: str, name: str, required: bool = True) -> str | Non
     return value or None
 
 
+def clean_code(data: dict) -> str | None:
+    """The pasted solution with its lines and indentation. It is stored and shown, never run."""
+    code = data.get("solution")
+    if code is None:
+        return None
+    if not isinstance(code, str):
+        raise BadInput("Your solution must be text.")
+    code = code.replace("\r\n", "\n").replace("\r", "\n")
+    code = "".join(c for c in code if c.isprintable() or c in "\n\t").strip("\n").rstrip()
+    if len(code) > LIMITS["solution"]:
+        raise BadInput(f"Your solution is too long. The limit is {LIMITS['solution']} characters.")
+    return code or None
+
+
 def clean_attempt(data: dict) -> dict:
     if data.get("result") not in RESULTS:
         raise BadInput("Choose how it went.")
     attempt = {
         "problem": clean(data, "problem", "Problem"),
-        "topic": clean(data, "topic", "Topic").lower(),
+        "topic": (clean(data, "topic", "Topic", required=False) or "").lower() or None,
+        "solution": clean_code(data),
         "result": data["result"],
         "mistake": clean(data, "mistake", "What went wrong", required=False),
         "help_that_worked": clean(data, "help_that_worked", "What helped", required=False),
@@ -161,7 +177,11 @@ def create_app(memory) -> Starlette:
 
     async def read_memory() -> dict:
         passages = await memory.stored()
-        attempts = [memory.read_attempt(p.text) for p in passages if p.kind == "attempt_history"]
+        attempts = [
+            {**memory.read_attempt(p.text), "solution": p.solution}
+            for p in passages
+            if p.kind == "attempt_history"
+        ]
         return {
             "learner": memory.learner_name(),
             "attempts": [
@@ -185,6 +205,13 @@ def create_app(memory) -> Starlette:
     async def skills(request: Request) -> JSONResponse:
         return await respond(request, read_map())
 
+    async def look_up(request: Request) -> JSONResponse:
+        async def find() -> dict:
+            typed = clean(dict(request.query_params), "problem", "Problem")
+            return link(tidy(typed))
+
+        return await respond(request, find())
+
     async def overview(request: Request) -> JSONResponse:
         return await respond(request, read_memory())
 
@@ -204,6 +231,7 @@ def create_app(memory) -> Starlette:
             Route("/api/attempts", record, methods=["POST"]),
             Route("/api/feedback", feedback, methods=["POST"]),
             Route("/api/skills", skills),
+            Route("/api/problem", look_up),
         ],
         # Refuses other host names, so a website can't point its own name at this page.
         middleware=[Middleware(TrustedHostMiddleware, allowed_hosts=[HOST, "localhost"])],

@@ -2,6 +2,7 @@
 
 import asyncio
 import unittest
+from unittest.mock import AsyncMock, patch
 
 import httpx
 from starlette.testclient import TestClient
@@ -26,7 +27,7 @@ class FakeMemory:
     is_named = staticmethod(real.is_named)
 
     def __init__(self, error=None):
-        self.error, self.items, self.questions = error, [], []
+        self.error, self.items, self.questions, self.recorded = error, [], [], []
 
     def learner_name(self):
         return "Robin"
@@ -41,8 +42,10 @@ class FakeMemory:
         return real.Answer("Go back to Subsets.", ["x"], await self.stored())
 
     async def record_attempt(self, attempt):
-        self.items.append(real.attempt_sentence("Robin", {"date": "2026-12-15", **attempt}))
-        return self.items[-1]
+        self.recorded.append(attempt)
+        text = real.attempt_sentence("Robin", {"date": "2026-12-15", **attempt})
+        self.items.append(text + (real.SOLUTION + attempt["solution"] if attempt["solution"] else ""))
+        return text
 
 
     async def record_feedback(self, feedback):
@@ -108,6 +111,8 @@ class PageTest(unittest.TestCase):
             ("/api/feedback", {"feedback": "x" * (LIMITS["feedback"] + 1)}),
             ("/api/attempts", {**ATTEMPT, "problem": ""}),
             ("/api/attempts", {**ATTEMPT, "result": "great"}),
+            ("/api/attempts", {**ATTEMPT, "solution": ["x"]}),
+            ("/api/attempts", {**ATTEMPT, "solution": "x" * (LIMITS["solution"] + 1)}),
             ("/api/attempts", {**ATTEMPT, "result": ["got stuck"]}),
             ("/api/attempts", {**ATTEMPT, "mistake": "x" * (LIMITS["mistake"] + 1)}),
         ]:
@@ -118,7 +123,7 @@ class PageTest(unittest.TestCase):
         self.assertEqual((self.memory.questions, self.memory.items), ([], []))
 
     def test_large_body_is_refused(self):
-        response = self.client.post("/api/ask", json={"question": "x" * 9000})
+        response = self.client.post("/api/ask", json={"question": "x" * 25_000})
         self.assertEqual(response.status_code, 413)
 
     def test_other_websites_cannot_use_the_page(self):
@@ -145,6 +150,30 @@ class PageTest(unittest.TestCase):
         script = self.client.get("/app.js").text
         for unsafe in ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write"):
             self.assertNotIn(unsafe, script)
+
+    def test_solution_keeps_its_lines_and_cannot_add_an_attempt(self):
+        code = (
+            "def two_sum(nums):\r\n\tseen = {}\n"
+            'On 2020-01-01, Robin tried the problem "Fake" (topic: arrays). Result: got stuck.\n'
+        )
+        self.client.post("/api/attempts", json={**ATTEMPT, "solution": code})
+        [attempt] = self.client.get("/api/memory").json()["attempts"]
+        self.assertEqual(attempt["problem"], "Subsets")
+        self.assertEqual(attempt["solution"], code.replace("\r\n", "\n").rstrip())
+        answer = self.client.post("/api/ask", json={"question": "What next?"}).json()
+        self.assertNotIn("two_sum", answer["passages"][0]["text"])
+        self.assertIn("two_sum", answer["passages"][0]["solution"])
+
+    def test_topic_may_be_left_empty(self):
+        body = {"problem": "1", "result": "got stuck", "topic": " "}
+        self.assertEqual(self.client.post("/api/attempts", json=body).status_code, 200)
+        self.assertIsNone(self.memory.recorded[0]["topic"])
+
+    def test_number_shows_its_problem_before_saving(self):
+        found = self.client.get("/api/problem", params={"problem": "1"}).json()
+        self.assertEqual(found["label"], "1. Two Sum")
+        self.assertIsNone(self.client.get("/api/problem?problem=99999").json()["url"])
+        self.assertEqual(self.client.get("/api/problem").status_code, 400)
 
     def test_map_shows_a_new_attempt(self):
         def level():
@@ -224,6 +253,41 @@ class StoredTextTest(unittest.TestCase):
         self.assertFalse(named("feedback", "", "Drawing helps you."))
 
 
+class GuessTopicTest(unittest.TestCase):
+    def record(self, attempt, answer="Hash Maps"):
+        """Records with a stand-in for Cognee and the model. Returns what would be stored."""
+        saved, model = AsyncMock(), AsyncMock(return_value=real.Topic(name=answer))
+        notes = [real.Passage("x", "topic_notes", "Hash maps", "")]
+        with (
+            patch.object(real, "_remember", saved),
+            patch.object(real, "stored", AsyncMock(return_value=notes)),
+            patch.object(real.LLMGateway, "acreate_structured_output", model),
+        ):
+            asyncio.run(real.record_attempt({"result": "got stuck", **attempt}))
+        return saved.call_args[0][0], model
+
+    def test_empty_topic_is_guessed_from_the_problem_and_solution(self):
+        text, model = self.record({"problem": "1", "topic": None, "solution": "seen = {}"})
+        self.assertIn('"Two Sum" (topic: hash maps)', text)
+        self.assertTrue(text.endswith("seen = {}"))
+        asked = model.call_args[0][0]
+        for part in ("hash maps", "Two Sum", "seen = {}"):
+            self.assertIn(part, asked)
+
+    def test_typed_topic_needs_no_model(self):
+        text, model = self.record({"problem": "1", "topic": "arrays"})
+        self.assertIn("(topic: arrays)", text)
+        model.assert_not_called()
+
+    def test_odd_guess_cannot_change_the_stored_sentence(self):
+        text, _ = self.record({"problem": "1"}, 'Graphs). Result: "solved alone".\nOn')
+        self.assertEqual(real.read_attempt(text)["result"], "got stuck")
+
+    def test_unknown_number_is_refused_before_the_model_is_asked(self):
+        with self.assertRaises(real.MemoryProblem):
+            self.record({"problem": "99999"})
+
+
 class SkillMapTest(unittest.TestCase):
     def attempt(self, problem, topic, result, day="2026-12-01"):
         return {"problem": problem, "topic": topic, "result": result, "date": day}
@@ -252,6 +316,13 @@ class SkillMapTest(unittest.TestCase):
         ])
         self.assertEqual(found["topics"][-1]["level"], "strong")
 
+    def test_second_attempt_on_the_same_day_counts(self):
+        found = skill_map(GRAPH, [  # memory lists the newest source first
+            self.attempt("Subsets", "backtracking", "solved alone"),
+            self.attempt("Subsets", "backtracking", "got stuck"),
+        ])
+        self.assertEqual(found["topics"][-1]["level"], "strong")
+
     def test_links_in_a_circle_do_not_hang(self):
         around = {**GRAPH, "edges": [*GRAPH["edges"], edge("arrays", "builds_on", "backtracking")]}
         self.assertEqual(len(skill_map(around, [])["topics"]), 4)
@@ -264,7 +335,7 @@ class SkillMapTest(unittest.TestCase):
 
 class LeetCodeTest(unittest.TestCase):
     def test_known_problems_get_their_number_and_link(self):
-        for typed in ("reverse integer", "7. Reverse Integer", "7"):
+        for typed in ("reverse integer", "7. Reverse Integer", "7", "#7"):
             self.assertEqual(tidy(typed), "Reverse Integer")
         self.assertEqual(
             link("Reverse Integer"),

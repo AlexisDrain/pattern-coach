@@ -20,7 +20,7 @@ BUILDS_ON = "builds_on"
 def skill_map(graph: dict, attempts: list[dict]) -> dict:
     """graph is what Cognee stores: {"nodes": [{id, label, type}], "edges": [{source, target, label}]}.
 
-    attempts are the stored attempts. A later attempt at the same problem replaces an earlier one.
+    attempts are the stored attempts, newest source first. A later attempt at the same problem replaces an earlier one.
     """
     names = {n["id"]: n["label"].lower() for n in graph["nodes"] if n["type"] == "Entity"}
     edges = [
@@ -33,7 +33,7 @@ def skill_map(graph: dict, attempts: list[dict]) -> dict:
     links = sorted({edge for edge in edges if {edge[0], edge[2]} <= topics and edge[0] != edge[2]})
     below = {t: sorted({b for a, label, b in links if a == t and label == BUILDS_ON}) for t in topics}
 
-    latest = {a["problem"]: a for a in sorted(attempts, key=lambda a: a["date"])}
+    latest = {a["problem"]: a for a in sorted(reversed(attempts), key=lambda a: a["date"])}
     tried = {t: [a for a in latest.values() if a["topic"].lower() == t] for t in topics}
     levels = {t: _level(tried[t]) for t in topics}
     columns = {t: len(_chain(t, below)) for t in topics}

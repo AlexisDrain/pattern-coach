@@ -1,7 +1,7 @@
 """LeetCode numbers and links for problem titles.
 
-data/leetcode.json holds only numbers and titles of well-known problems, never problem text.
-For any other problem, the learner can type the number too: "7. Reverse Integer".
+data/leetcode.json holds only numbers and titles, never problem text. For a problem that is not in
+it, the learner can type both: "9999. My Puzzle".
 """
 
 import json
@@ -22,7 +22,8 @@ def split_number(text: str) -> tuple[int | None, str]:
 
 
 def tidy(text: str) -> str:
-    """The title to store. Known problems get LeetCode's spelling, also when only 7 is typed."""
+    """The title to store. Known problems get LeetCode's spelling, also when only 7 or #7 is typed."""
+    text = text.removeprefix("#").strip()
     if text.isdecimal() and int(text) in BY_NUMBER:
         return BY_NUMBER[int(text)]
     return TITLES.get(split_number(text)[1].lower(), text)

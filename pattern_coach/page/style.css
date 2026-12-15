@@ -21,6 +21,10 @@ section{background:var(--panel);border-radius:12px;padding:16px 18px;min-width:0
 label,legend{display:block;margin:12px 0 4px;color:var(--soft);padding:0}
 input,textarea{width:100%;background:var(--deep);border:1px solid var(--line);border-radius:8px;padding:8px 12px}
 textarea{resize:vertical;display:block}
+.code{font:13px/1.45 "Cascadia Mono",Consolas,monospace;tab-size:4}
+pre.code{margin:6px 0 0;padding:10px 12px;max-height:340px;overflow:auto;background:var(--deep);border-radius:8px;white-space:pre}
+.past details{flex-basis:100%}
+#found:not(:empty){margin-top:4px}
 #askForm .row input{flex:1 1 200px;width:auto}
 fieldset{border:0;margin:0;padding:0;min-width:0}
 .choice{display:flex;align-items:center;gap:8px;margin:0;padding:7px 12px;border:1px solid var(--line);border-radius:8px;color:var(--ink);cursor:pointer}

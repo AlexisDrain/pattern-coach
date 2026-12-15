@@ -48,16 +48,19 @@
     <section aria-labelledby="recordTitle">
       <h2 id="recordTitle">Record an attempt</h2>
       <form id="recordForm">
-        <label for="problem">Problem title, such as 7. Reverse Integer</label>
-        <input id="problem" name="problem" autocomplete="off" required>
-        <label for="topic">Topic</label>
-        <input id="topic" name="topic" list="topics" autocomplete="off" required>
-        <datalist id="topics"></datalist>
+        <label for="problem">LeetCode number or title</label>
+        <input id="problem" name="problem" autocomplete="off" placeholder="1" aria-describedby="found" required>
+        <p class="status" id="found" role="status"></p>
         <fieldset><legend>How did it go?</legend><div class="row" id="results"></div></fieldset>
+        <label for="solution">Your solution (optional). It is saved and read, never run.</label>
+        <textarea id="solution" name="solution" class="code" rows="6" spellcheck="false" autocapitalize="off"></textarea>
         <label for="mistake">What went wrong? (optional)</label>
         <textarea id="mistake" name="mistake" rows="2"></textarea>
         <label for="help">What helped? (optional)</label>
         <textarea id="help" name="help_that_worked" rows="2"></textarea>
+        <label for="topic">Topic (optional). Leave it empty and I'll work it out.</label>
+        <input id="topic" name="topic" list="topics" autocomplete="off">
+        <datalist id="topics"></datalist>
         <button class="main" type="submit">Save to memory</button>
       </form>
       <p class="status" id="recordStatus" role="status"></p>
