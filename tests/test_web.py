@@ -49,6 +49,10 @@ class FakeMemory:
         return text
 
 
+    async def guess_topic(self, problem, solution):
+        self.guessed = problem, solution
+        return "hash maps"
+
     async def record_feedback(self, feedback):
         self.items.append(feedback)
         return feedback
@@ -169,6 +173,13 @@ class PageTest(unittest.TestCase):
         body = {"problem": "1", "result": "got stuck", "topic": " "}
         self.assertEqual(self.client.post("/api/attempts", json=body).status_code, 200)
         self.assertIsNone(self.memory.recorded[0]["topic"])
+
+    def test_guess_names_a_topic_and_saves_nothing(self):
+        body = {"problem": "1", "solution": "a\n  b"}
+        response = self.client.post("/api/topic", json=body)
+        self.assertEqual(response.json(), {"topic": "hash maps"})
+        self.assertEqual((self.memory.guessed, self.memory.items), (("1", "a\n  b"), []))
+        self.assertEqual(self.client.post("/api/topic", json={}).status_code, 400)
 
     def test_number_shows_its_problem_before_saving(self):
         found = self.client.get("/api/problem", params={"problem": "1"}).json()

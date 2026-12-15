@@ -58,8 +58,12 @@
         <textarea id="mistake" name="mistake" rows="2"></textarea>
         <label for="help">What helped? (optional)</label>
         <textarea id="help" name="help_that_worked" rows="2"></textarea>
-        <label for="topic">Topic (optional). Leave it empty and I'll work it out.</label>
-        <input id="topic" name="topic" list="topics" autocomplete="off">
+        <label for="topic">Topic (optional). Not sure? Let me guess, or leave it empty.</label>
+        <div class="row">
+          <input id="topic" name="topic" list="topics" autocomplete="off">
+          <button type="button" id="guess">Guess</button>
+        </div>
+        <p class="status" id="guessStatus" role="status"></p>
         <datalist id="topics"></datalist>
         <button class="main" type="submit">Save to memory</button>
       </form>

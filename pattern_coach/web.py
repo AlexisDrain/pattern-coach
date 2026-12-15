@@ -165,6 +165,10 @@ def create_app(memory) -> Starlette:
             ],
         }
 
+    async def name_topic(data: dict) -> dict:
+        problem = clean(data, "problem", "Problem")
+        return {"topic": await memory.guess_topic(problem, clean_code(data))}
+
     async def save_attempt(data: dict) -> dict:
         return {"remembered": await memory.record_attempt(clean_attempt(data))}
 
@@ -198,6 +202,9 @@ def create_app(memory) -> Starlette:
 
     async def record(request: Request) -> JSONResponse:
         return await respond(request, one_at_a_time(request, save_attempt))
+
+    async def topic(request: Request) -> JSONResponse:
+        return await respond(request, one_at_a_time(request, name_topic))
 
     async def feedback(request: Request) -> JSONResponse:
         return await respond(request, one_at_a_time(request, save_feedback))
@@ -233,6 +240,7 @@ def create_app(memory) -> Starlette:
             Route("/api/ask", ask, methods=["POST"]),
             Route("/api/attempts", record, methods=["POST"]),
             Route("/api/feedback", feedback, methods=["POST"]),
+            Route("/api/topic", topic, methods=["POST"]),
             Route("/api/skills", skills),
             Route("/api/problem", look_up),
         ],

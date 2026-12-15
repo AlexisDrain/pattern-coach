@@ -26,8 +26,8 @@ page before using them, because both open the same memory.
 
 To record an attempt, the LeetCode number is enough: type `1` for Two Sum. `data/leetcode.json` holds
 the numbers and titles of 4,142 problems, never their text. Links are made from the titles, so a
-problem that LeetCode renamed may not open. You don't need to know the topic: leave it empty and the
-model works it out from the problem and your solution, which takes one extra model call. You can paste
+problem that LeetCode renamed may not open. You don't need to know the topic: press **Guess**, or leave it empty and
+the model works it out from the problem and your solution, which takes one extra model call. You can paste
 one solution. It is stored with the attempt and later answers can use it. It is never run, and it is
 sent to the model provider.
 

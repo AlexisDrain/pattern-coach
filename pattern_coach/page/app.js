@@ -217,8 +217,17 @@ $('recordForm').onsubmit = event => {
     const {remembered} = await call('/api/attempts', attempt);
     form.reset();
     $('found').replaceChildren();
+    status($('guessStatus'), '', '');
     await showMemory();
     return 'Remembered: ' + remembered;
+  });
+};
+$('guess').onclick = () => {
+  if (!$('problem').value.trim()) return $('problem').reportValidity();
+  work($('guessStatus'), 'Working out the topic.', async () => {
+    const {topic} = await call('/api/topic', {problem: $('problem').value, solution: $('solution').value});
+    $('topic').value = topic;
+    return 'That is my guess. Change it if you disagree.';
   });
 };
 // Shows which problem a number or title means, before anything is saved.

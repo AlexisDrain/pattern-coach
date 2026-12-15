@@ -183,8 +183,7 @@ async def load() -> list[str]:
 async def record_attempt(attempt: dict) -> str:
     """Remember one new attempt. Without a topic, the model works it out first."""
     attempt = {"date": date.today().isoformat(), **attempt, "problem": tidy(attempt["problem"])}
-    if attempt["problem"].isdecimal():
-        raise MemoryProblem(f"I don't know problem {attempt['problem']}. Type its title too.")
+    check_known(attempt["problem"])
     if not attempt.get("topic"):
         attempt["topic"] = await guess_topic(attempt["problem"], attempt.get("solution"))
     text = attempt_sentence(learner_name(), attempt)
@@ -193,8 +192,15 @@ async def record_attempt(attempt: dict) -> str:
     return text
 
 
+def check_known(problem: str) -> None:
+    if problem.isdecimal():
+        raise MemoryProblem(f"I don't know problem {problem}. Type its title too.")
+
+
 async def guess_topic(problem: str, solution: str | None = None) -> str:
     """The topic a problem trains, as one of the topics in memory when one fits."""
+    problem = tidy(problem)
+    check_known(problem)
     known = [p.title.lower() for p in await stored() if p.kind == "topic_notes"]
     question = f"Known topics: {', '.join(known)}\nProblem: {problem}"
     if solution:

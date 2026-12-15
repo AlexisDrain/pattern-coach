@@ -25,12 +25,12 @@ textarea{resize:vertical;display:block}
 pre.code{margin:6px 0 0;padding:10px 12px;max-height:340px;overflow:auto;background:var(--deep);border-radius:8px;white-space:pre}
 .past details{flex-basis:100%}
 #found:not(:empty){margin-top:4px}
-#askForm .row input{flex:1 1 200px;width:auto}
+#askForm .row input,#topic{flex:1 1 200px;width:auto}
 fieldset{border:0;margin:0;padding:0;min-width:0}
 .choice{display:flex;align-items:center;gap:8px;margin:0;padding:7px 12px;border:1px solid var(--line);border-radius:8px;color:var(--ink);cursor:pointer}
 .choice input{width:auto;margin:0;accent-color:var(--focus)}
 .choice:has(:checked){border-color:var(--focus);background:var(--bg)}
-#recordForm button,#feedbackForm button{margin-top:14px}
+#recordForm .main,#feedbackForm button{margin-top:14px}
 p{margin:0}
 a{color:var(--focus)}
 .status:not(:empty){margin-top:12px;color:var(--soft);overflow-wrap:anywhere}
