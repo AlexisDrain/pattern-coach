@@ -4,6 +4,9 @@ A LeetCode tutor that remembers your habits: which topics you find hard, the mis
 the help that worked. Log a LeetCode problem by its number, paste your solution, and ask what to
 practice next and why. It is not affiliated with LeetCode, and it stores no problem text. Memory is built with Cognee, and the repo is built with Entire.
 
+## Trailer & Guide
+https://github.com/user-attachments/assets/4916427a-2bb1-4b79-9d93-9ab4f7be3324
+
 ## Run it
 
 Needs Python 3.12 and [uv](https://docs.astral.sh/uv/). Copy `.env.example` to `.env` and fill it in.
