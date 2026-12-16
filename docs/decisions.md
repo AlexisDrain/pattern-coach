@@ -40,3 +40,25 @@ What was tried, what was learned and what changed. Checkpoint IDs can be opened 
   Every recorded attempt is one more item, so more would go missing over time.
 - **Changed:** a stored attempt or topic note is also shown when the answer names its title.
   Feedback has no title to look for, so it can still be missing from the list.
+
+## Draw the map from Cognee's links, and the levels from the attempts (2026-12-15)
+
+- **Tried:** the prototype's skill map had its topics and links typed into the page. We looked at
+  what Cognee had stored, to see if the map could come from memory instead.
+- **Learned:** Cognee had made every "builds on" link from the topic notes, and one more that we had
+  not planned: dynamic programming "often has gap in" recursion. But it named the results of attempts
+  in different ways ("solved alone", "solved", "attempted"), so those links can't be counted on.
+- **Changed:** topics and lines come only from Cognee's graph. Levels come from the stored attempts.
+  Without Cognee there is no map. Checkpoint `01M9Y0HRTND4YJ9S579H89B315`.
+- **Left out:** the prototype's code editor and scripted hints. That coaching was typed in, not
+  recalled from memory.
+
+## Guess the topic from the problem, not from the learner's code (2026-12-15)
+
+- **Tried:** the form asked for a topic, but someone stuck on a problem rarely knows it. So the model
+  now works it out when the box is left empty, first by the technique in the pasted solution.
+- **Learned:** a slow two-loop answer to Two Sum was filed under arrays. The lookup the learner had
+  missed is the whole point of that problem, so the map hid the gap it should show.
+- **Changed:** the topic is the technique the problem is meant to train. The code only decides when
+  several fit. Two Sum with the same slow answer then gave hash maps, and five other problems gave
+  the topics we expected.

@@ -1,0 +1,11 @@
+{
+  "arrays": ["Best Time to Buy and Sell Stock", "Product of Array Except Self", "First Missing Positive"],
+  "hash maps": ["Two Sum", "Longest Consecutive Sequence", "Subarray Sum Equals K"],
+  "two pointers": ["Valid Palindrome", "Container With Most Water", "Trapping Rain Water"],
+  "sliding window": ["Maximum Average Subarray I", "Longest Substring Without Repeating Characters", "Minimum Window Substring"],
+  "binary search": ["Binary Search", "Search in Rotated Sorted Array", "Median of Two Sorted Arrays"],
+  "recursion": ["Fibonacci Number", "Pow(x, n)", "Basic Calculator"],
+  "trees": ["Maximum Depth of Binary Tree", "Validate Binary Search Tree", "Binary Tree Maximum Path Sum"],
+  "backtracking": ["Binary Watch", "Subsets", "N-Queens"],
+  "dynamic programming": ["Climbing Stairs", "Coin Change", "Edit Distance"]
+}

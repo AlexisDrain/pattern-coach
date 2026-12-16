@@ -24,11 +24,24 @@ we tried it. The page only answers on this computer, and it adds no packages: it
 server that Cognee already installs. The other commands do the same from the terminal. Stop the
 page before using them, because both open the same memory.
 
-Problems show their LeetCode number and a link. `data/leetcode.json` knows the numbers of 174
-well-known problems. For any other, type the number with the title, such as `7. Reverse Integer`.
+To record an attempt, the LeetCode number is enough: type `1` for Two Sum. `data/leetcode.json` holds
+the numbers and titles of 4,142 problems, never their text. Links are made from the titles, so a
+problem that LeetCode renamed may not open. You don't need to know the topic: press **Guess**, or leave it empty and
+the model works it out from the problem and your solution, which takes one extra model call. You can paste
+one solution. It is stored with the attempt and later answers can use it. It is never run, and it is
+sent to the model provider.
 
-`load` remembers two sources: `data/topic_notes.md` (how topics build on each other) and
-`data/attempts.json` (the history of a made-up learner). `ask` recalls from memory and lists the
+**Your skill map** draws the topics in Cognee's graph. Every line is a link Cognee made from the
+topic notes, and the colors come from your stored attempts. After an answer, the topics it talks
+about turn yellow. **What to work on next** follows the links back: if your weakest topic builds on
+another weak one, start there. The map uses no model, so it is instant and free. It suggests
+problems from `data/problems.json` (titles only). **Teach your coach** saves what kind of help works
+for you, and later answers use it.
+
+`load` remembers three sources: `data/topic_notes.md` (how topics build on each other),
+`data/attempts.json` (the history of a made-up learner) and `data/decision_checkpoint.md` (one
+Entire checkpoint from our own build). Ask "Why does each question get its own session, and which
+checkpoint shows that?" to see the coach explain how it was made. `ask` recalls from memory and lists the
 sources behind the answer. Memory is kept in `.memory/`, so it survives restarts.
 
 The tests need no key or network: `uv run python -m unittest discover -s tests`

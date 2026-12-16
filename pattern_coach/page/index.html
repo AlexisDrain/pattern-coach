@@ -28,29 +28,55 @@
       <div id="answer" hidden>
         <p class="asked" id="asked"></p>
         <div class="reply" id="reply"></div>
-        <h3>The memory behind this answer</h3>
-        <div id="named"></div>
-        <details id="others"><summary></summary><div></div></details>
       </div>
+    </section>
+    <section aria-labelledby="mapTitle">
+      <h2 id="mapTitle">Your skill map</h2>
+      <p class="empty" id="mapNote">From Cognee's graph. Each topic builds on the ones to its left. Choose one to see why.</p>
+      <div id="map"></div>
+      <div id="topicBox" aria-live="polite"></div>
+      <h3>What to work on next</h3>
+      <div id="nextUp"></div>
+    </section>
+    <section id="behind" aria-labelledby="behindTitle" hidden>
+      <h2 id="behindTitle">The memory behind this answer</h2>
+      <div id="named"></div>
+      <details id="others"><summary></summary><div></div></details>
     </section>
   </div>
   <div class="col">
     <section aria-labelledby="recordTitle">
       <h2 id="recordTitle">Record an attempt</h2>
       <form id="recordForm">
-        <label for="problem">Problem title, such as 7. Reverse Integer</label>
-        <input id="problem" name="problem" autocomplete="off" required>
-        <label for="topic">Topic</label>
-        <input id="topic" name="topic" list="topics" autocomplete="off" required>
-        <datalist id="topics"></datalist>
+        <label for="problem">LeetCode number or title</label>
+        <input id="problem" name="problem" autocomplete="off" placeholder="1" aria-describedby="found" required>
+        <p class="status" id="found" role="status"></p>
         <fieldset><legend>How did it go?</legend><div class="row" id="results"></div></fieldset>
+        <label for="solution">Your solution (optional). It is saved and read, never run.</label>
+        <textarea id="solution" name="solution" class="code" rows="6" spellcheck="false" autocapitalize="off"></textarea>
         <label for="mistake">What went wrong? (optional)</label>
         <textarea id="mistake" name="mistake" rows="2"></textarea>
         <label for="help">What helped? (optional)</label>
         <textarea id="help" name="help_that_worked" rows="2"></textarea>
+        <label for="topic">Topic (optional). Not sure? Let me guess, or leave it empty.</label>
+        <div class="row">
+          <input id="topic" name="topic" list="topics" autocomplete="off">
+          <button type="button" id="guess">Guess</button>
+        </div>
+        <p class="status" id="guessStatus" role="status"></p>
+        <datalist id="topics"></datalist>
         <button class="main" type="submit">Save to memory</button>
       </form>
       <p class="status" id="recordStatus" role="status"></p>
+    </section>
+    <section aria-labelledby="feedbackTitle">
+      <h2 id="feedbackTitle">Teach your coach</h2>
+      <form id="feedbackForm">
+        <label for="feedback">What kind of help works for you, or doesn't?</label>
+        <textarea id="feedback" name="feedback" rows="2" required></textarea>
+        <button class="main" type="submit">Remember this</button>
+      </form>
+      <p class="status" id="feedbackStatus" role="status"></p>
     </section>
     <section aria-labelledby="historyTitle">
       <h2 id="historyTitle">What I remember about you</h2>

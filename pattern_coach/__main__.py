@@ -23,7 +23,7 @@ def parse() -> argparse.Namespace:
     kinds = record.add_subparsers(dest="kind", required=True)
     attempt = kinds.add_parser("attempt", help="a problem the learner tried")
     attempt.add_argument("problem")
-    attempt.add_argument("--topic", required=True)
+    attempt.add_argument("--topic", help="worked out from the problem when left out")
     attempt.add_argument("--result", required=True, choices=RESULTS)
     attempt.add_argument("--mistake")
     attempt.add_argument("--helped-by", dest="help_that_worked")
