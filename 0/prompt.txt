@@ -1,0 +1,9 @@
+Yes, push and merge
+
+---
+
+Run the Snyk scan now.
+
+---
+
+Rewrite those two lines so Snyk stops flagging them
