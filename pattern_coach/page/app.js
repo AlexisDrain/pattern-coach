@@ -10,9 +10,10 @@ function el(tag, cls, text) {
   return e;
 }
 
-// A problem as "7. Reverse Integer", linked to LeetCode when the server knows the address.
+// A problem as "7. Reverse Integer", linked when the server knows its address on LeetCode.
+// Any other address is not made into a link.
 function problem(p, tag) {
-  if (!p.url) return el(tag, '', p.label);
+  if (!p.url || !p.url.startsWith('https://leetcode.com/problems/')) return el(tag, '', p.label);
   const name = el(tag), a = el('a', '', p.label);
   a.href = p.url;
   a.target = '_blank';
@@ -183,10 +184,10 @@ async function showMemory() {
   const m = await call('/api/memory');
   $('who').textContent = `Learner: ${m.learner} (sample data)`;
   $('topics').replaceChildren(...m.topics.map(t => { const o = el('option'); o.value = t.toLowerCase(); return o; }));
-  if (!$('results').children.length) $('results').append(...m.results.map(r => {
+  if (!$('results').children.length) $('results').replaceChildren(...m.results.map(r => {
     const label = el('label', 'choice'), input = el('input');
     Object.assign(input, {type: 'radio', name: 'result', value: r, required: true});
-    label.append(input, r);
+    label.replaceChildren(input, el('span', '', r));
     return label;
   }));
   for (const [id, field] of [['question'], ['problem'], ['topic'], ['mistake'], ['help', 'help_that_worked'], ['feedback'], ['solution']])
@@ -239,9 +240,8 @@ $('problem').oninput = () => {
     let found = null;
     try { if (typed) found = await call('/api/problem?problem=' + encodeURIComponent(typed)); } catch { /* saving reports it */ }
     if (typed !== $('problem').value.trim()) return;
-    $('found').replaceChildren();
-    if (found && found.url) $('found').append(problem(found, 'span'));
-    else if (/^#?\d+$/.test(typed)) $('found').append(`I don't know problem ${typed}. Type its title too.`);
+    if (found && found.url) $('found').replaceChildren(problem(found, 'span'));
+    else $('found').textContent = /^#?\d+$/.test(typed) ? `I don't know problem ${typed}. Type its title too.` : '';
   }, 200);
 };
 $('feedbackForm').onsubmit = event => {
