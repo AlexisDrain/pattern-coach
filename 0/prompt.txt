@@ -1,0 +1,25 @@
+Great trailer! Can you showcase clicking the graph? Can you make the cut at 00:41 shorter? And I think we can remove the last page "It can explain its own build.".
+
+---
+
+<task-notification>
+<task-id>b4rom08aq</task-id>
+<tool-use-id>toolu_011wUHUezvb78qDCmkC8Xj2f</tool-use-id>
+<output-file>C:\Users\alexi\AppData\Local\Temp\claude\6a068c518910e2ba\342ceaea-1236-495c-93ef-a1bd9d265bb8\tasks\b4rom08aq.output</output-file>
+<status>failed</status>
+<summary>Background command "Start the demo page again" failed with exit code 1</summary>
+</task-notification>
+
+---
+
+Can you push and merge?
+
+---
+
+Can you run Synk please?
+
+---
+
+In the first shot of the trailer. Can you add a tagline like "A tutor for LeetCode" or something?
+Also modify the project summary and readme to mention leetcode.
+Also, in the trailer. Can you move the really cool shot at 00:43 to earlier in the video? Maybe switch Visible Memory and Recall sections of the trailer.
