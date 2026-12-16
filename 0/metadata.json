@@ -1,0 +1,49 @@
+{
+  "cli_version": "0.14.1",
+  "checkpoint_id": "01M9Y4ED0GCGBZHBPSEA8CMJJV",
+  "session_id": "342ceaea-1236-495c-93ef-a1bd9d265bb8",
+  "strategy": "manual-commit",
+  "created_at": "2026-12-16T00:36:14.0313789Z",
+  "branch": "readme-checkpoint",
+  "checkpoints_count": 6,
+  "files_touched": [
+    "README.md"
+  ],
+  "agent": "Claude Code",
+  "model": "claude-fable-5-2",
+  "turn_id": "e31ec643154e",
+  "checkpoint_transcript_start": 2436,
+  "transcript_lines_at_start": 2436,
+  "compact_transcript_start": 292,
+  "token_usage": {
+    "input_tokens": 30,
+    "cache_creation_tokens": 79569,
+    "cache_read_tokens": 2307749,
+    "output_tokens": 6020,
+    "api_call_count": 15
+  },
+  "session_token_usage": {
+    "input_tokens": 358,
+    "cache_creation_tokens": 606571,
+    "cache_read_tokens": 37113104,
+    "output_tokens": 195084,
+    "api_call_count": 170
+  },
+  "redaction": {
+    "replacements": 119,
+    "layers": {
+      "betterleaks": 0,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 2,
+      "credentialed_uri": 0,
+      "entropy": 84,
+      "key_context": 33,
+      "provider_token": 0,
+      "shell_stdin": 0
+    }
+  },
+  "session_metrics": {
+    "turn_count": 20
+  }
+}
