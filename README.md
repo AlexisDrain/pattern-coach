@@ -1,7 +1,8 @@
 # Pattern Coach
 
-A coding-practice tutor that remembers your habits: which topics you find hard, the mistakes
-you repeat and the help that worked. Memory is built with Cognee, and the repo is built with Entire.
+A LeetCode tutor that remembers your habits: which topics you find hard, the mistakes you repeat and
+the help that worked. Log a LeetCode problem by its number, paste your solution, and ask what to
+practice next and why. It is not affiliated with LeetCode, and it stores no problem text. Memory is built with Cognee, and the repo is built with Entire.
 
 ## Run it
 
