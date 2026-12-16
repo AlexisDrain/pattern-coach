@@ -47,4 +47,10 @@ sources behind the answer. Memory is kept in `.memory/`, so it survives restarts
 
 The tests need no key or network: `uv run python -m unittest discover -s tests`
 
-Choices we made and why are in [docs/decisions.md](docs/decisions.md).
+## Checkpoint highlight
+
+Entire checkpoint `01M9XMHZ2WEXFP0Q25CCEJPFFE`. Our restart test looked like a pass, but the answer
+could have come from Cognee's saved chat history instead of the stored attempts. We gave every
+question its own session and ran the test again with a new attempt.
+
+This and our other choices are in [docs/decisions.md](docs/decisions.md).
